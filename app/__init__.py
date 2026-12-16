@@ -1,10 +1,13 @@
-from flask import Flask, jsonify
+from flask import Flask, render_template
+from app.models import init_db
 
 def create_app():
     app = Flask(__name__)
+    app.secret_key = "abonelik-takip-gizli-anahtar"
+    init_db()
 
     @app.route("/")
     def index():
-        return jsonify({"message": "Abonelik Takip Sistemi API calisiyor."}), 200
+        return render_template("index.html")
 
     return app

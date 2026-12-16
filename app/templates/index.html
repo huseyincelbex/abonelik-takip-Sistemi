@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Özet Paneli</h2>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-warning">Fiyatları Kontrol Et</button>
+        <button class="btn btn-success">+ Yeni Abonelik</button>
+    </div>
+</div>
+
+<!-- Özet Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h6 class="text-muted">Aylık Toplam Maliyet</h6>
+                <h3 class="fw-bold text-primary">0 TL</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h6 class="text-muted">Yıllık Tahmini Maliyet</h6>
+                <h3 class="fw-bold text-dark">0 TL</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h6 class="text-muted">Aktif Abonelik Sayısı</h6>
+                <h3 class="fw-bold text-success">3</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Örnek Abonelik Tablosu -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-bold">Aktif Abonelikler (Taslak Görünüm)</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Platform</th>
+                    <th>Paket</th>
+                    <th>Kategori</th>
+                    <th>Periyot</th>
+                    <th>Tutar</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="fw-semibold">Netflix</td>
+                    <td>Standart</td>
+                    <td>Eğlence</td>
+                    <td>Aylık</td>
+                    <td>229,99 TL</td>
+                    <td><span class="badge bg-success">Aktif</span></td>
+                </tr>
+                <tr>
+                    <td class="fw-semibold">Spotify</td>
+                    <td>Bireysel</td>
+                    <td>Müzik</td>
+                    <td>Aylık</td>
+                    <td>59,99 TL</td>
+                    <td><span class="badge bg-success">Aktif</span></td>
+                </tr>
+                <tr>
+                    <td class="fw-semibold">ChatGPT Plus</td>
+                    <td>Plus (20 USD)</td>
+                    <td>Yapay Zeka</td>
+                    <td>Aylık</td>
+                    <td>720,00 TL</td>
+                    <td><span class="badge bg-warning text-dark">Yaklaşıyor</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
