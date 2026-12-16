@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Yaklaşan Yenilemeler — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yaklaşan Yenilemeler</h1>
+        <p class="page-subtitle">Ödeme tarihi yaklaşan aktif abonelikleriniz</p>
+    </div>
+    <a href="{{ url_for('main.subscriptions') }}" class="btn-ink btn-ink-outline">Tüm Abonelikler</a>
+</div>
+
+<section class="surface">
+    <div class="table-responsive">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Platform</th>
+                    <th>Başlangıç Tarihi</th>
+                    <th>Periyot</th>
+                    <th class="text-end">Tutar</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in subscriptions %}
+                <tr>
+                    <td class="fw-semibold">
+                        {% if sub['id'] %}
+                            <a href="{{ url_for('main.subscription_detail', sub_id=sub['id']) }}" class="item-link">{{ sub['name'] }}</a>
+                        {% else %}
+                            {{ sub['name'] }}
+                        {% endif %}
+                    </td>
+                    <td class="num">{{ sub['start_date'] }}</td>
+                    <td>
+                        {% if sub['period'] == 'monthly' %}Aylık
+                        {% elif sub['period'] == 'yearly' %}Yıllık
+                        {% elif sub['period'] == 'weekly' %}Haftalık
+                        {% else %}{{ sub['period'] }}{% endif %}
+                    </td>
+                    <td class="text-end num fw-medium">{{ "%.2f"|format(sub['price']) }} {{ sub['currency'] }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <p>Yakın zamanda yenilenecek bir abonelik görünmüyor.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

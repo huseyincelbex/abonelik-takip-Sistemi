@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ sub['name'] }} — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="mb-3">
+            <a href="{{ url_for('main.subscriptions') }}" class="btn-ink btn-ink-ghost btn-ink-sm">&larr; Tüm aboneliklere dön</a>
+        </div>
+
+        <section class="surface">
+            <div class="surface-header p-4">
+                <div>
+                    <h1 class="page-title fs-4 mb-1">{{ sub['name'] }}</h1>
+                    <span class="cat-tag">{{ sub['category'] }}</span>
+                </div>
+                {% if sub['is_active'] %}
+                    <span class="status-pill status-active">Aktif</span>
+                {% else %}
+                    <span class="status-pill status-passive">Pasif</span>
+                {% endif %}
+            </div>
+
+            <div class="surface-body px-4 py-3">
+                <ul class="kv-list">
+                    <li class="kv-row">
+                        <span class="kv-label">Tutar</span>
+                        <span class="kv-value num fs-5">{{ "%.2f"|format(sub['price']) }} {{ sub['currency'] }}</span>
+                    </li>
+                    <li class="kv-row">
+                        <span class="kv-label">Yenileme Periyodu</span>
+                        <span class="kv-value">
+                            {% if sub['period'] == 'monthly' %}Aylık
+                            {% elif sub['period'] == 'yearly' %}Yıllık
+                            {% elif sub['period'] == 'weekly' %}Haftalık
+                            {% else %}{{ sub['period'] }}{% endif %}
+                        </span>
+                    </li>
+                    <li class="kv-row">
+                        <span class="kv-label">Plan Kodu</span>
+                        <span class="kv-value">
+                            {% if sub['plan_code'] %}
+                                <span class="code-chip">{{ sub['plan_code'] }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </span>
+                    </li>
+                    <li class="kv-row">
+                        <span class="kv-label">Başlangıç Tarihi</span>
+                        <span class="kv-value num">{{ sub['start_date'] }}</span>
+                    </li>
+                </ul>
+
+                <div class="d-flex flex-wrap gap-2 mt-4 pt-3" style="border-top: 1px solid var(--border-light);">
+                    <a href="{{ url_for('main.edit_subscription', sub_id=sub['id']) }}" class="btn-ink btn-ink-primary">Düzenle</a>
+                    <form action="{{ url_for('main.toggle_subscription', sub_id=sub['id']) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn-ink btn-ink-warn">
+                            {{ 'Pasife Al' if sub['is_active'] else 'Aktifleştir' }}
+                        </button>
+                    </form>
+                    <form action="{{ url_for('main.delete_subscription', sub_id=sub['id']) }}" method="POST" class="d-inline ms-auto">
+                        <button type="submit" class="btn-ink btn-ink-danger">Sil</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

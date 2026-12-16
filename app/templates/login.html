@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Giriş Yap — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="surface">
+        <div class="surface-body p-4 p-sm-4">
+            <h1 class="page-title fs-4 mb-1">Giriş Yap</h1>
+            <p class="page-subtitle mb-4">Abonelik listenize ve bütçe özetinize erişin.</p>
+
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-posta</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="ornek@eposta.com" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Şifre</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-ink btn-ink-primary w-100 py-2">Giriş Yap</button>
+            </form>
+
+            <div class="text-center mt-4 pt-3" style="border-top: 1px solid var(--border-light);">
+                <small style="color: var(--ink-secondary);">
+                    Hesabınız yok mu?
+                    <a href="{{ url_for('main.register') }}" class="item-link ms-1">Kayıt Ol</a>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Bütçe & Analiz — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bütçe & Kategori Analizi</h1>
+        <p class="page-subtitle">Aylık harcama sınırınızı ve kategori dağılımınızı inceleyin</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Aylık Bütçe Limiti</h2>
+            </div>
+            <div class="surface-body">
+                {% set pct = ((monthly_total / budget) * 100) if budget > 0 else 0 %}
+                {% set clamped_pct = 100 if pct > 100 else pct %}
+                {% set is_over = (budget > 0 and monthly_total > budget) %}
+
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <div>
+                        <span class="metric-label mb-1">Mevcut Aylık Harcama</span>
+                        <div class="fs-3 fw-bold num {% if is_over %}text-danger{% endif %}" style="{% if not is_over %}color: var(--accent);{% endif %}">
+                            {{ "%.2f"|format(monthly_total) }} <span class="fs-6 fw-normal" style="color: var(--ink-muted);">TL</span>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="metric-label mb-1">Belirlenen Limit</span>
+                        <div class="fs-5 fw-semibold num">{{ "%.2f"|format(budget) }} TL</div>
+                    </div>
+                </div>
+
+                {% if budget > 0 %}
+                <div class="budget-track" aria-label="Bütçe kullanım oranı">
+                    <div class="budget-fill {% if is_over %}is-over{% endif %}" style="width: {{ '%.1f'|format(clamped_pct) }}%;"></div>
+                </div>
+                <div class="d-flex justify-content-between" style="font-size: 0.82rem; color: var(--ink-secondary);">
+                    <span>Kullanım: <strong class="num">%{{ "%.0f"|format(pct) }}</strong></span>
+                    {% if is_over %}
+                        <span style="color: var(--danger-text); font-weight: 600;">
+                            +{{ "%.2f"|format(monthly_total - budget) }} TL aşıldı
+                        </span>
+                    {% else %}
+                        <span>Kalan: <strong class="num">{{ "%.2f"|format(budget - monthly_total) }} TL</strong></span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if is_over %}
+                    <div class="alert alert-danger flash-alert mt-3 mb-0 py-2">
+                        Aylık abonelik harcamanız belirlediğiniz bütçe limitini aştı.
+                    </div>
+                {% endif %}
+
+                <form method="POST" class="mt-4 pt-3" style="border-top: 1px solid var(--border-light);">
+                    <label for="monthly_budget" class="form-label">Yeni Bütçe Limiti (TL)</label>
+                    <div class="d-flex gap-2">
+                        <input type="number" step="0.01" min="0" id="monthly_budget" name="monthly_budget" class="form-control num" value="{{ budget }}" required>
+                        <button class="btn-ink btn-ink-primary flex-shrink-0" type="submit">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="surface h-100">
+            <div class="surface-header">
+                <h2 class="surface-title">Kategoriye Göre Aylık Harcama</h2>
+                <span class="num" style="font-size: 0.82rem; color: var(--ink-muted);">
+                    {{ category_totals|length }} kategori
+                </span>
+            </div>
+            <div class="surface-body">
+                {% if category_totals %}
+                    {% for cat, total in category_totals.items() %}
+                    {% set share = ((total / monthly_total) * 100) if monthly_total > 0 else 0 %}
+                    <div class="cat-bar-item">
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <span class="fw-semibold">{{ cat }}</span>
+                            <div class="text-end">
+                                <span class="num fw-semibold">{{ "%.2f"|format(total) }} TL</span>
+                                <span class="num ms-2" style="font-size: 0.8rem; color: var(--ink-muted);">%{{ "%.0f"|format(share) }}</span>
+                            </div>
+                        </div>
+                        <div class="cat-bar-track">
+                            <div class="cat-bar-fill" style="width: {{ '%.1f'|format(share) }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state py-4">
+                        <p class="mb-0">Henüz kategori bazlı harcama verisi yok.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

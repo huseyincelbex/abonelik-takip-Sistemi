@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Kayıt Ol — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="surface">
+        <div class="surface-body p-4 p-sm-4">
+            <h1 class="page-title fs-4 mb-1">Hesap Oluştur</h1>
+            <p class="page-subtitle mb-4">Düzenli ödemelerinizi tek yerden takip etmeye başlayın.</p>
+
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Ad Soyad</label>
+                    <input type="text" id="name" name="name" class="form-control" placeholder="Adınız Soyadınız" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-posta</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="ornek@eposta.com" required>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Şifre</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="En az 6 karakter" required>
+                </div>
+                <button type="submit" class="btn-ink btn-ink-primary w-100 py-2">Hesap Oluştur</button>
+            </form>
+
+            <div class="text-center mt-4 pt-3" style="border-top: 1px solid var(--border-light);">
+                <small style="color: var(--ink-secondary);">
+                    Zaten hesabınız var mı?
+                    <a href="{{ url_for('main.login') }}" class="item-link ms-1">Giriş Yap</a>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

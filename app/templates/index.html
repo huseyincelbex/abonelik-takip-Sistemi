@@ -1,84 +1,98 @@
 {% extends "base.html" %}
+{% block title %}Özet Paneli — Abonelik Takip{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold">Özet Paneli</h2>
-    <div class="d-flex gap-2">
-        <button class="btn btn-outline-warning">Fiyatları Kontrol Et</button>
-        <button class="btn btn-success">+ Yeni Abonelik</button>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Özet Paneli</h1>
+        <p class="page-subtitle">Aktif aboneliklerinizin güncel maliyet özeti</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form action="{{ url_for('main.sync_prices') }}" method="POST" class="d-inline">
+            <button type="submit" class="btn-ink btn-ink-outline">Fiyatları Kontrol Et</button>
+        </form>
+        <a href="{{ url_for('main.add_subscription') }}" class="btn-ink btn-ink-primary">+ Yeni Abonelik</a>
     </div>
 </div>
 
-<!-- Özet Kartları -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <h6 class="text-muted">Aylık Toplam Maliyet</h6>
-                <h3 class="fw-bold text-primary">0 TL</h3>
-            </div>
-        </div>
+<section class="metric-grid">
+    <div class="metric-card">
+        <span class="metric-label">Aylık Toplam Maliyet</span>
+        <p class="metric-value is-accent tabular">
+            {{ "%.2f"|format(monthly_total) }}<span class="metric-unit">TL</span>
+        </p>
+        <div class="metric-note">Tüm periyotların aylık karşılığı</div>
     </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <h6 class="text-muted">Yıllık Tahmini Maliyet</h6>
-                <h3 class="fw-bold text-dark">0 TL</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <h6 class="text-muted">Aktif Abonelik Sayısı</h6>
-                <h3 class="fw-bold text-success">3</h3>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Örnek Abonelik Tablosu -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white fw-bold">Aktif Abonelikler (Taslak Görünüm)</div>
+    <div class="metric-card">
+        <span class="metric-label">Yıllık Tahmini Maliyet</span>
+        <p class="metric-value tabular">
+            {{ "%.2f"|format(yearly_total) }}<span class="metric-unit">TL</span>
+        </p>
+        <div class="metric-note">12 aylık projeksiyon</div>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Aktif Abonelik</span>
+        <p class="metric-value tabular">{{ active_count }}</p>
+        <div class="metric-note">Şu an devam eden kayıtlar</div>
+    </div>
+</section>
+
+<section class="surface">
+    <div class="surface-header">
+        <h2 class="surface-title">Aktif Abonelikler</h2>
+        <a href="{{ url_for('main.subscriptions') }}" class="btn-ink btn-ink-ghost btn-ink-sm">Tümünü gör &rarr;</a>
+    </div>
+
     <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
+        <table class="ledger-table">
+            <thead>
                 <tr>
-                    <th>Platform</th>
-                    <th>Paket</th>
+                    <th>Platform / Paket</th>
+                    <th>Plan Kodu</th>
                     <th>Kategori</th>
                     <th>Periyot</th>
-                    <th>Tutar</th>
+                    <th class="text-end">Tutar</th>
                     <th>Durum</th>
                 </tr>
             </thead>
             <tbody>
+                {% for sub in subscriptions %}
                 <tr>
-                    <td class="fw-semibold">Netflix</td>
-                    <td>Standart</td>
-                    <td>Eğlence</td>
-                    <td>Aylık</td>
-                    <td>229,99 TL</td>
-                    <td><span class="badge bg-success">Aktif</span></td>
+                    <td>
+                        <a href="{{ url_for('main.subscription_detail', sub_id=sub['id']) }}" class="item-link">
+                            {{ sub["name"] }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if sub["plan_code"] %}
+                            <span class="code-chip">{{ sub["plan_code"] }}</span>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="cat-tag">{{ sub["category"] }}</span></td>
+                    <td>
+                        {% if sub["period"] == "monthly" %}Aylık
+                        {% elif sub["period"] == "yearly" %}Yıllık
+                        {% else %}Haftalık{% endif %}
+                    </td>
+                    <td class="text-end num fw-medium">{{ "%.2f"|format(sub["price"]) }} {{ sub["currency"] }}</td>
+                    <td><span class="status-pill status-active">Aktif</span></td>
                 </tr>
+                {% else %}
                 <tr>
-                    <td class="fw-semibold">Spotify</td>
-                    <td>Bireysel</td>
-                    <td>Müzik</td>
-                    <td>Aylık</td>
-                    <td>59,99 TL</td>
-                    <td><span class="badge bg-success">Aktif</span></td>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <p>Henüz aktif bir abonelik bulunmuyor.</p>
+                            <a href="{{ url_for('main.add_subscription') }}" class="btn-ink btn-ink-primary btn-ink-sm">İlk aboneliği ekle</a>
+                        </div>
+                    </td>
                 </tr>
-                <tr>
-                    <td class="fw-semibold">ChatGPT Plus</td>
-                    <td>Plus (20 USD)</td>
-                    <td>Yapay Zeka</td>
-                    <td>Aylık</td>
-                    <td>720,00 TL</td>
-                    <td><span class="badge bg-warning text-dark">Yaklaşıyor</span></td>
-                </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
+</section>
 {% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Düzenle: {{ sub['name'] }} — Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="page-header mb-3">
+            <div>
+                <h1 class="page-title">Aboneliği Düzenle</h1>
+                <p class="page-subtitle">{{ sub['name'] }} kaydının bilgilerini güncelleyin</p>
+            </div>
+            <a href="{{ url_for('main.subscription_detail', sub_id=sub['id']) }}" class="btn-ink btn-ink-ghost btn-ink-sm">&larr; Detaya dön</a>
+        </div>
+
+        <div class="surface">
+            <div class="surface-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Platform / Paket Adı</label>
+                        <input type="text" id="name" name="name" class="form-control" value="{{ sub['name'] }}" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="price" class="form-label">Tutar</label>
+                            <input type="number" id="price" step="0.01" min="0" name="price" class="form-control num" value="{{ sub['price'] }}" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="period" class="form-label">Periyot</label>
+                            <select id="period" name="period" class="form-select">
+                                <option value="monthly" {% if sub['period'] == 'monthly' %}selected{% endif %}>Aylık</option>
+                                <option value="yearly" {% if sub['period'] == 'yearly' %}selected{% endif %}>Yıllık</option>
+                                <option value="weekly" {% if sub['period'] == 'weekly' %}selected{% endif %}>Haftalık</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Kategori</label>
+                        <input type="text" id="category" name="category" class="form-control" value="{{ sub['category'] }}" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="start_date" class="form-label">Başlangıç Tarihi</label>
+                        <input type="date" id="start_date" name="start_date" class="form-control" value="{{ sub['start_date'] }}" required>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-2" style="border-top: 1px solid var(--border-light);">
+                        <a href="{{ url_for('main.subscriptions') }}" class="btn-ink btn-ink-outline">İptal</a>
+                        <button type="submit" class="btn-ink btn-ink-primary px-4">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
