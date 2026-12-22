@@ -1,13 +1,15 @@
-import sqlite3
 import os
+import sqlite3
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "subscriptions.db")
+
 
 def get_db_connection(db_path=None):
     path = db_path or DB_PATH
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     return conn
+
 
 def init_db(db_path=None):
     conn = get_db_connection(db_path)
@@ -27,7 +29,7 @@ def init_db(db_path=None):
         )
     """)
 
-    # 2. Abonelikler tablosu 
+    # 2. Abonelikler tablosu
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS subscriptions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +47,7 @@ def init_db(db_path=None):
         )
     """)
 
-    # 3. Bildirimler tablosu 
+    # 3. Bildirimler tablosu
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS notifications (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
