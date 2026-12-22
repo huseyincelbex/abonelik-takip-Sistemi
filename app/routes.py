@@ -12,6 +12,10 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 from app.models import get_db_connection
+import json
+import os
+import time
+from urllib.request import urlopen
 
 main = Blueprint("main", __name__)
 
@@ -72,14 +76,56 @@ CURRENCY_RATES_TO_TRY = {
     "EUR": 39.0,
 }
 
+_RATE_CACHE = {"rates": None, "fetched_at": 0.0}
+_RATE_CACHE_TTL = 600  # 10 dakika önbellek
+
+
+def _get_live_currency_rates():
+    now = time.time()
+    if _RATE_CACHE["rates"] and (now - _RATE_CACHE["fetched_at"]) < _RATE_CACHE_TTL:
+        return _RATE_CACHE["rates"]
+
+    rates = dict(CURRENCY_RATES_TO_TRY)
+    try:
+        url = "https://api.frankfurter.app/latest?from=TRY&to=USD,EUR"
+        with urlopen(url, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        api_rates = data.get("rates", {})
+        if api_rates.get("USD"):
+            rates["USD"] = round(1.0 / float(api_rates["USD"]), 4)
+        if api_rates.get("EUR"):
+            rates["EUR"] = round(1.0 / float(api_rates["EUR"]), 4)
+        _RATE_CACHE["rates"] = rates
+        _RATE_CACHE["fetched_at"] = now
+    except Exception:
+        pass
+    return rates
+
+
+def _fetch_external_catalog(json_url):
+    if not json_url:
+        return CATALOG, False
+    try:
+        with urlopen(json_url, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if isinstance(data, list) and all(
+            isinstance(item, dict) and "plan_code" in item and "price" in item
+            for item in data
+        ):
+            return data, True
+    except Exception:
+        pass
+    return CATALOG, False
+
 
 def _to_monthly_try(price, period, currency="TRY"):
-    rate = CURRENCY_RATES_TO_TRY.get((currency or "TRY").upper(), 1.0)
+    live_rates = _get_live_currency_rates()
+    rate = live_rates.get((currency or "TRY").upper(), 1.0)
     amount_try = float(price) * rate
     if period == "yearly":
         return amount_try / 12.0
     if period == "weekly":
-        return amount_try * (52.0 / 12.0)
+        return amount_try * 52.0 / 12.0
     return amount_try
 
 
@@ -494,7 +540,12 @@ def profile():
 
 @main.route("/sync-prices", methods=["POST"])
 def sync_prices():
-    catalog_map = {item["plan_code"]: item for item in CATALOG}
+    external_url = (
+        request.form.get("catalog_url", "").strip()
+        or os.environ.get("CATALOG_JSON_URL", "").strip()
+    )
+    active_catalog, used_external = _fetch_external_catalog(external_url)
+    catalog_map = {item["plan_code"]: item for item in active_catalog}
 
     conn = get_db_connection()
     user_id = _get_current_user_id(conn)
@@ -509,15 +560,16 @@ def sync_prices():
         if ref and abs(float(sub["price"]) - float(ref["price"])) > 0.009:
             old_price = float(sub["price"])
             new_price = float(ref["price"])
+            new_currency = ref.get("currency", sub["currency"])
             conn.execute(
-                "UPDATE subscriptions SET price = ? WHERE id = ?",
-                (new_price, sub["id"]),
+                "UPDATE subscriptions SET price = ?, currency = ? WHERE id = ?",
+                (new_price, new_currency, sub["id"]),
             )
             conn.execute(
                 "INSERT INTO notifications (user_id, message) VALUES (?, ?)",
                 (
                     user_id,
-                    f"{sub['name']} fiyatı {old_price:.2f} {sub['currency']} -> {new_price:.2f} {ref['currency']} olarak güncellendi.",
+                    f"{sub['name']} fiyatı {old_price:.2f} {sub['currency']} -> {new_price:.2f} {new_currency} olarak güncellendi.",
                 ),
             )
             updated += 1
@@ -525,9 +577,10 @@ def sync_prices():
     conn.commit()
     conn.close()
 
+    source_label = "harici JSON kaynağından" if used_external else "yerel katalogdan"
     if updated:
-        flash(f"{updated} aboneliğin fiyatı güncel katalogla eşleştirildi.", "warning")
+        flash(f"{updated} aboneliğin fiyatı {source_label} güncellendi.", "warning")
     else:
-        flash("Tüm katalog aboneliklerinizin fiyatları güncel.", "success")
+        flash(f"Tüm katalog aboneliklerinizin fiyatları güncel ({source_label}).", "success")
 
     return redirect(url_for("main.index"))
