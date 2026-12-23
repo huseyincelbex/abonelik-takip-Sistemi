@@ -1,4 +1,14 @@
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+import sqlite3
+
+from flask import (
+    Blueprint,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models import get_db_connection
@@ -25,7 +35,8 @@ def index():
     conn = get_db_connection()
     user_id = _get_current_user_id()
     subscriptions = conn.execute(
-        "SELECT * FROM abonelikler WHERE user_id = ? AND is_active = 1", (user_id,)
+        "SELECT * FROM abonelikler WHERE user_id = ? AND is_active = 1",
+        (user_id,),
     ).fetchall()
     conn.close()
 
@@ -47,7 +58,8 @@ def login():
         password = request.form["password"]
         conn = get_db_connection()
         user = conn.execute(
-            "SELECT * FROM kullanicilar WHERE email = ?", (email,)
+            "SELECT * FROM kullanicilar WHERE email = ?",
+            (email,),
         ).fetchone()
         conn.close()
         if user and check_password_hash(user["password_hash"], password):
@@ -75,7 +87,7 @@ def register():
             conn.commit()
             flash("Kayıt başarılı! Şimdi giriş yapabilirsiniz.", "success")
             return redirect(url_for("main.login"))
-        except Exception:
+        except sqlite3.IntegrityError:
             flash("Bu e-posta adresi zaten kayıtlı.", "danger")
         finally:
             conn.close()
@@ -107,21 +119,29 @@ def subscriptions():
     subs = conn.execute(query, params).fetchall()
     conn.close()
     return render_template(
-        "subscriptions.html", subscriptions=subs, category=category, status=status
+        "subscriptions.html",
+        subscriptions=subs,
+        category=category,
+        status=status,
     )
 
 
 # 5. Yeni Abonelik Ekle
 @main.route("/subscriptions/new", methods=["GET", "POST"])
+@main.route("/subscriptions/add", methods=["GET", "POST"])
 def add_subscription():
     if request.method == "POST":
+        name = request.form["name"].strip()
         conn = get_db_connection()
         conn.execute(
-            """INSERT INTO abonelikler (user_id, name, plan_code, price, currency, period, category, start_date)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            """
+            INSERT INTO abonelikler
+                (user_id, name, plan_code, price, currency, period, category, start_date)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
             (
                 _get_current_user_id(),
-                request.form["name"].strip(),
+                name,
                 request.form.get("plan_code", "").strip() or None,
                 float(request.form["price"]),
                 request.form.get("currency", "TRY"),
@@ -132,7 +152,7 @@ def add_subscription():
         )
         conn.commit()
         conn.close()
-        flash("Yeni abonelik eklendi.", "success")
+        flash(f"{name} aboneliği eklendi.", "success")
         return redirect(url_for("main.subscriptions"))
 
     catalog = fetch_catalog_prices()
@@ -143,7 +163,10 @@ def add_subscription():
 @main.route("/subscriptions/<int:sub_id>")
 def subscription_detail(sub_id):
     conn = get_db_connection()
-    sub = conn.execute("SELECT * FROM abonelikler WHERE id = ?", (sub_id,)).fetchone()
+    sub = conn.execute(
+        "SELECT * FROM abonelikler WHERE id = ?",
+        (sub_id,),
+    ).fetchone()
     conn.close()
     if not sub:
         return "Abonelik bulunamadı", 404
@@ -154,13 +177,20 @@ def subscription_detail(sub_id):
 @main.route("/subscriptions/<int:sub_id>/edit", methods=["GET", "POST"])
 def edit_subscription(sub_id):
     conn = get_db_connection()
-    sub = conn.execute("SELECT * FROM abonelikler WHERE id = ?", (sub_id,)).fetchone()
+    sub = conn.execute(
+        "SELECT * FROM abonelikler WHERE id = ?",
+        (sub_id,),
+    ).fetchone()
     if not sub:
         conn.close()
         return "Abonelik bulunamadı", 404
     if request.method == "POST":
         conn.execute(
-            """UPDATE abonelikler SET name=?, price=?, period=?, category=?, start_date=? WHERE id=?""",
+            """
+            UPDATE abonelikler
+            SET name = ?, price = ?, period = ?, category = ?, start_date = ?
+            WHERE id = ?
+            """,
             (
                 request.form["name"].strip(),
                 float(request.form["price"]),
@@ -182,7 +212,11 @@ def edit_subscription(sub_id):
 def toggle_subscription(sub_id):
     conn = get_db_connection()
     conn.execute(
-        "UPDATE abonelikler SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?",
+        """
+        UPDATE abonelikler
+        SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END
+        WHERE id = ?
+        """,
         (sub_id,),
     )
     conn.commit()
@@ -228,10 +262,12 @@ def analytics():
         flash("Aylık bütçe limiti güncellendi.", "success")
 
     user = conn.execute(
-        "SELECT * FROM kullanicilar WHERE id = ?", (user_id,)
+        "SELECT * FROM kullanicilar WHERE id = ?",
+        (user_id,),
     ).fetchone()
     subs = conn.execute(
-        "SELECT * FROM abonelikler WHERE user_id = ? AND is_active = 1", (user_id,)
+        "SELECT * FROM abonelikler WHERE user_id = ? AND is_active = 1",
+        (user_id,),
     ).fetchall()
     conn.close()
 
@@ -260,14 +296,19 @@ def profile():
         email_notif = 1 if request.form.get("email_notifications") else 0
         days = int(request.form.get("notify_days_before", 7))
         conn.execute(
-            "UPDATE kullanicilar SET email_notifications = ?, notify_days_before = ? WHERE id = ?",
+            """
+            UPDATE kullanicilar
+            SET email_notifications = ?, notify_days_before = ?
+            WHERE id = ?
+            """,
             (email_notif, days, user_id),
         )
         conn.commit()
         flash("Bildirim ayarları kaydedildi.", "success")
 
     user = conn.execute(
-        "SELECT * FROM kullanicilar WHERE id = ?", (user_id,)
+        "SELECT * FROM kullanicilar WHERE id = ?",
+        (user_id,),
     ).fetchone()
     notifications = conn.execute(
         "SELECT * FROM bildirimler WHERE user_id = ? ORDER BY created_at DESC",
