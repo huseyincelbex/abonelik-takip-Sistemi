@@ -47,7 +47,9 @@ def test_katalogdan_hizli_doldurma():
         sayfa.get_by_label("Katalogdan Hızlı Doldur").select_option(
             label="Spotify Bireysel (59.99 TRY)"
         )
-        expect(sayfa.get_by_label("Platform / Paket Adı")).to_have_value("Spotify Bireysel")
+        expect(sayfa.get_by_label("Platform / Paket Adı")).to_have_value(
+            "Spotify Bireysel"
+        )
         expect(sayfa.get_by_label("Tutar")).to_have_value("59.99")
         expect(sayfa.get_by_label("Kategori")).to_have_value("Müzik")
         tarayici.close()
@@ -60,7 +62,9 @@ def test_menuden_butce_analiz_sayfasina_git():
         sayfa.goto(ADRES)
         sayfa.get_by_role("link", name="Bütçe & Analiz").click()
         expect(sayfa).to_have_url(ADRES + "/analytics")
-        expect(sayfa.get_by_role("heading", name="Bütçe & Kategori Analizi")).to_be_visible()
+        expect(
+            sayfa.get_by_role("heading", name="Bütçe & Kategori Analizi")
+        ).to_be_visible()
         tarayici.close()
 
 
