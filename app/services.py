@@ -4,7 +4,10 @@ import requests
 
 from app.models import get_db_connection
 
-CATALOG_API_URL = os.environ.get("CATALOG_API_URL", "")
+CATALOG_API_URL = os.environ.get(
+    "CATALOG_API_URL",
+    "https://gist.githubusercontent.com/Burakcems/5942d390bcfd2e06a53926e199bdf5b7/raw/subtrack-prices.json",
+)
 
 FALLBACK_CATALOG = [
     {
@@ -88,7 +91,12 @@ def get_exchange_rate(from_currency, to_currency="TRY"):
 def sync_subscription_prices(user_id=None, api_url=None, db_path=None):
     """Veritabanındaki aktif abonelikleri harici katalogla karşılaştırır."""
     catalog = fetch_catalog_prices(api_url=api_url)
-    catalog_map = {item["plan_code"]: item for item in catalog if item.get("plan_code")}
+    catalog_by_code = {
+        item["plan_code"]: item for item in catalog if item.get("plan_code")
+    }
+    catalog_by_name = {
+        item["name"].strip().lower(): item for item in catalog if item.get("name")
+    }
 
     conn = get_db_connection(db_path)
     if user_id is not None:
@@ -103,12 +111,15 @@ def sync_subscription_prices(user_id=None, api_url=None, db_path=None):
 
     for sub in subs:
         plan_code = sub["plan_code"]
-        if not plan_code or plan_code not in catalog_map:
+        sub_name = (sub["name"] or "").strip().lower()
+
+        api_item = catalog_by_code.get(plan_code) or catalog_by_name.get(sub_name)
+        if not api_item:
             continue
 
-        api_item = catalog_map[plan_code]
         old_price = float(sub["price"])
         new_price = float(api_item["price"])
+        new_plan_code = api_item.get("plan_code", plan_code)
 
         if round(old_price, 2) != round(new_price, 2):
             diff_percent = (
@@ -123,8 +134,8 @@ def sync_subscription_prices(user_id=None, api_url=None, db_path=None):
             )
 
             conn.execute(
-                "UPDATE abonelikler SET price = ? WHERE id = ?",
-                (new_price, sub["id"]),
+                "UPDATE abonelikler SET price = ?, plan_code = ? WHERE id = ?",
+                (new_price, new_plan_code, sub["id"]),
             )
             conn.execute(
                 "INSERT INTO bildirimler (user_id, message) VALUES (?, ?)",
